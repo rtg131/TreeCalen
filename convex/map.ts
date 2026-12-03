@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server";
-import { currentUser } from "./lib/me";
+import { currentUser, demoPublicReads } from "./lib/me";
 import { placeCoords } from "./lib/places";
 
 const HOUR = 60 * 60 * 1000;
@@ -16,7 +16,7 @@ export const pins = query({
   args: { hours: v.optional(v.number()) },
   handler: async (ctx, { hours }) => {
     const user = await currentUser(ctx);
-    if (!user) return null;
+    if (!user && !demoPublicReads()) return null;
     const now = Date.now();
     const to = now + Math.min(hours ?? 24 * 7, MAP_MAX_HOURS) * HOUR;
     const rows = await ctx.db

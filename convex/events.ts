@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
 import { friendIdsOf, friendsGoingMap, firstName } from "./lib/friends";
-import { currentUser } from "./lib/me";
+import { currentUser, demoPublicReads } from "./lib/me";
 import { LOOKBACK_MS, WHENS, endOf, fitsNow, localMidnight, overlaps, windowFor, windowForDates, type When } from "./lib/when";
 import { category } from "./schema";
 
@@ -109,13 +109,13 @@ export const feed = query({
   args: { filter: feedFilter },
   handler: async (ctx, { filter }) => {
     const user = await currentUser(ctx);
-    if (!user) return null;
+    if (!user && !demoPublicReads()) return null;
     const now = Date.now();
     const window = filter.dates ? windowForDates(filter.dates.from, filter.dates.to, now) : windowFor(filter.when as When, now);
-    const [events, saved, friends] = await Promise.all([candidates(ctx, filter, window), savedIds(ctx, user._id), friendsGoingMap(ctx, user._id)]);
+    const [events, saved, friends] = await Promise.all([candidates(ctx, filter, window), user ? savedIds(ctx, user._id) : new Set<Id<"events">>(), user ? friendsGoingMap(ctx, user._id) : new Map<Id<"events">, string[]>()]);
     const scored: Scored[] = events.map((event) => {
       const going = friends.get(event._id) ?? [];
-      return { event, friends: going, ...scoreFor(event, user.interests, going, now) };
+      return { event, friends: going, ...scoreFor(event, user?.interests ?? [], going, now) };
     });
     const byTime = (a: Scored, b: Scored) => sortKey(a.event, now) - sortKey(b.event, now);
     if (filter.forYou) scored.sort((a, b) => b.score - a.score || byTime(a, b));
@@ -138,7 +138,7 @@ export const range = query({
   args: { from: v.number(), to: v.number() },
   handler: async (ctx, { from, to }) => {
     const user = await currentUser(ctx);
-    if (!user) return null;
+    if (!user && !demoPublicReads()) return null;
     if (!(to > from)) return [];
     const window = { from, to: Math.min(to, from + MAX_RANGE_MS) };
     const [rows, saved, friends] = await Promise.all([
@@ -146,8 +146,8 @@ export const range = query({
         .query("events")
         .withIndex("by_start", (q) => q.gte("startTime", window.from - LOOKBACK_MS).lt("startTime", window.to))
         .take(3000),
-      savedIds(ctx, user._id),
-      friendsGoingMap(ctx, user._id),
+      user ? savedIds(ctx, user._id) : new Set<Id<"events">>(),
+      user ? friendsGoingMap(ctx, user._id) : new Map<Id<"events">, string[]>(),
     ]);
     return rows
       .filter((e) => e.hiddenAt === undefined && e.forStudents && overlaps(e, window))
@@ -160,14 +160,14 @@ export const get = query({
   args: { id: v.id("events") },
   handler: async (ctx, { id }) => {
     const user = await currentUser(ctx);
-    if (!user) return null;
+    if (!user && !demoPublicReads()) return null;
     const event = await ctx.db.get(id);
     if (!event || event.hiddenAt !== undefined) return null;
     const [saved, mine, goingRows, friendIds] = await Promise.all([
-      ctx.db.query("saves").withIndex("by_user_event", (q) => q.eq("userId", user._id).eq("eventId", id)).unique(),
-      ctx.db.query("going").withIndex("by_user_event", (q) => q.eq("userId", user._id).eq("eventId", id)).unique(),
+      user ? ctx.db.query("saves").withIndex("by_user_event", (q) => q.eq("userId", user._id).eq("eventId", id)).unique() : null,
+      user ? ctx.db.query("going").withIndex("by_user_event", (q) => q.eq("userId", user._id).eq("eventId", id)).unique() : null,
       ctx.db.query("going").withIndex("by_event", (q) => q.eq("eventId", id)).take(1000),
-      friendIdsOf(ctx, user._id),
+      user ? friendIdsOf(ctx, user._id) : [],
     ]);
     const friendSet = new Set(friendIds);
     const friendsGoing: string[] = [];

@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server";
-import { currentUser } from "./lib/me";
+import { currentUser, demoPublicReads } from "./lib/me";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -29,7 +29,7 @@ export const events = query({
     ),
   ),
   handler: async (ctx) => {
-    if (!(await currentUser(ctx))) return null;
+    if (!(await currentUser(ctx)) && !demoPublicReads()) return null;
     const now = Date.now();
     const rows = await ctx.db
       .query("events")

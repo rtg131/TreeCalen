@@ -9,6 +9,12 @@ export async function currentUser(ctx: QueryCtx): Promise<Doc<"users"> | null> {
   return userId ? ctx.db.get(userId) : null;
 }
 
+/**
+ * Demo deployments set DEMO_PUBLIC_READS=1 so public event reads (calendar, feed, map, Explore,
+ * event detail) answer signed out, for the app's auth shell (EXPO_PUBLIC_AUTH_SHELL). Unset everywhere else.
+ */
+export const demoPublicReads = () => process.env.DEMO_PUBLIC_READS === "1";
+
 export async function requireUser(ctx: QueryCtx): Promise<Doc<"users">> {
   const user = await currentUser(ctx);
   if (!user) throw new ConvexError({ code: "signed_out", message: "Sign in with your Stanford account first" });
