@@ -5,7 +5,7 @@ session:
 build:
     framework: expo
     env:
-        EXPO_PUBLIC_CONVEX_URL: https://nautical-sheep-358.convex.cloud
+        EXPO_PUBLIC_CONVEX_URL: https://striped-cricket-313.convex.cloud
         EXPO_PUBLIC_AUTH_SHELL: "1"
     profiles:
         development:
