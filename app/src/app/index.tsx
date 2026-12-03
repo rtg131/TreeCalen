@@ -10,7 +10,7 @@ export default function Index() {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const me = useQuery(api.users.me, isAuthenticated ? {} : "skip");
 
-  if (AUTH_SHELL) return <Redirect href="/sign-in" />;
+  if (AUTH_SHELL) return <Redirect href="/calendar" />;
   if (!isLoading && !isAuthenticated) return <Redirect href="/sign-in" />;
   if (isLoading || me === undefined) {
     return (

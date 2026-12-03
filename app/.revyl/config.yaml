@@ -42,4 +42,4 @@ pr_review:
         harness:
             kind: revyl
         always_verify:
-            - "The app launches to the Canopy sign-in screen with a Sign in with Stanford button"
+            - "The app opens straight to the Canopy calendar with no sign-in screen"
