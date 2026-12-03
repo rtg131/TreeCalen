@@ -8,6 +8,7 @@ import { Icon, type IconName } from "@/components/icon";
 import { AppHeader } from "@/components/ui";
 import { colors, type } from "@/constants/theme";
 import { api } from "@/convex/_generated/api";
+import { AUTH_SHELL } from "@/lib/auth-shell";
 
 function tabIcon(name: IconName) {
   return function TabIcon({ color }: { color: ColorValue }) {
@@ -23,7 +24,7 @@ export default function TabsLayout() {
   useEffect(() => {
     if (isAuthenticated) ping().catch(() => {});
   }, [isAuthenticated, ping]);
-  if (!isLoading && !isAuthenticated) return <Redirect href="/sign-in" />;
+  if (!AUTH_SHELL && !isLoading && !isAuthenticated) return <Redirect href="/sign-in" />;
   const requests = friends?.incoming.length ?? 0;
 
   return (

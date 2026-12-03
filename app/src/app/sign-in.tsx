@@ -1,16 +1,18 @@
 import { useConvexAuth } from "convex/react";
-import { Link, Redirect } from "expo-router";
+import { Link, Redirect, useRouter } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
 import { Brand, Screen } from "@/components/ui";
 import { colors, space, type } from "@/constants/theme";
+import { AUTH_SHELL } from "@/lib/auth-shell";
 import { SIGN_IN_MESSAGES, useStanfordSignIn } from "@/lib/sign-in";
 
 export default function SignIn() {
   const { isAuthenticated } = useConvexAuth();
   const { start, busy, error } = useStanfordSignIn();
+  const router = useRouter();
   if (isAuthenticated) return <Redirect href="/" />;
 
   return (
@@ -27,7 +29,7 @@ export default function SignIn() {
               {SIGN_IN_MESSAGES[error]}
             </Text>
           ) : null}
-          <Button testID="sign-in-stanford" label="Sign in with Stanford" icon={<Icon name="tree" size={18} color={colors.white} />} loading={busy} onPress={start} />
+          <Button testID="sign-in-stanford" label="Sign in with Stanford" icon={<Icon name="tree" size={18} color={colors.white} />} loading={busy} onPress={AUTH_SHELL ? () => router.replace("/calendar") : start} />
           <Text style={styles.fine}>You&apos;ll sign in with your SUNet ID and Duo through Stanford Login. Only @stanford.edu accounts can join.</Text>
           <Text style={styles.fine}>
             A student project. Not affiliated with Stanford University.{" "}
