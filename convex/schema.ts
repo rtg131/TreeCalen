@@ -141,6 +141,21 @@ export default defineSchema({
     .index("email", ["email"])
     .index("by_sunet", ["sunetId"]),
 
+  /** A student's 1–10 rating of an event they went to (rules in lib/ratings.ts). One per student per event. */
+  ratings: defineTable({
+    userId: v.id("users"),
+    eventId: v.id("events"),
+    score: v.number(),
+    note: v.optional(v.string()),
+    /** "friends": accepted friends see it; "private": only the student. */
+    visibility: v.union(v.literal("friends"), v.literal("private")),
+    ratedAt: v.number(),
+  })
+    .index("by_user", ["userId", "ratedAt"])
+    .index("by_user_score", ["userId", "score"])
+    .index("by_user_event", ["userId", "eventId"])
+    .index("by_event", ["eventId"]),
+
   saves: defineTable({
     userId: v.id("users"),
     eventId: v.id("events"),

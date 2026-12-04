@@ -1,10 +1,12 @@
 import { useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { Button } from "@/components/button";
+import { RatedRow } from "@/components/ratings/rated-row";
 import { Icon } from "@/components/icon";
 import { Empty, SectionHeader, Screen } from "@/components/ui";
 import { colors, layout, radius, space, type } from "@/constants/theme";
@@ -13,16 +15,16 @@ import type { Id } from "@/convex/_generated/dataModel";
 
 type Person = { userId: Id<"users">; name: string; sunetId: string; image: string | null };
 
-function Row({ person, children }: { person: Person; children?: React.ReactNode }) {
+function Row({ person, children, onPress }: { person: Person; children?: React.ReactNode; onPress?: () => void }) {
   return (
-    <View style={styles.row} testID={`person-${person.sunetId}`}>
+    <Pressable disabled={!onPress} onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]} testID={`person-${person.sunetId}`}>
       {person.image ? <Image source={{ uri: person.image }} style={styles.avatar} /> : <View style={[styles.avatar, styles.avatarEmpty]}><Icon name="user" size={18} color={colors.subtle} /></View>}
       <View style={{ flex: 1 }}>
         <Text style={styles.name}>{person.name}</Text>
         <Text style={styles.sunet}>{person.sunetId}</Text>
       </View>
       {children}
-    </View>
+    </Pressable>
   );
 }
 
@@ -31,6 +33,7 @@ const errorText = (err: unknown) =>
 
 export default function Friends() {
   const data = useQuery(api.friends.list);
+  const feed = useQuery(api.ratings.friendsFeed);
   const request = useMutation(api.friends.request);
   const respond = useMutation(api.friends.respond);
   const remove = useMutation(api.friends.remove);
@@ -57,7 +60,7 @@ export default function Friends() {
     <Screen>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>Friends</Text>
-        <Text style={styles.body}>See which events your friends are going to. Only friends see what you mark “I&apos;m going”.</Text>
+        <Text style={styles.body}>See which events your friends are going to and how they rated the ones they went to. Tap a friend for their ranked list.</Text>
         <View style={styles.addRow}>
           <TextInput
             testID="friend-sunet-input"
@@ -93,12 +96,15 @@ export default function Friends() {
             <SectionHeader title={`Friends (${data.friends.length})`} />
             {data.friends.length === 0 ? <Empty title="No friends yet" body="Add someone by SUNet ID above." /> : null}
             {data.friends.map((p) => (
-              <Row key={p.userId} person={p}>
+              <Row key={p.userId} person={p} onPress={() => router.push(`/person/${p.userId}`)}>
                 <Pressable accessibilityLabel={`Remove ${p.name}`} hitSlop={8} onPress={() => remove({ userId: p.userId })}>
                   <Icon name="x" size={18} color={colors.subtle} />
                 </Pressable>
               </Row>
             ))}
+
+            {feed?.length ? <SectionHeader title="Friends' ratings" /> : null}
+            {feed?.slice(0, 15).map((r) => <RatedRow key={`${r.userId}-${r.eventId}`} item={r} by={`${r.firstName} rated`} />)}
 
             {data.outgoing.length > 0 && <SectionHeader title="Sent" />}
             {data.outgoing.map((p) => (

@@ -131,7 +131,7 @@ export const setCalendarEmail = mutation({
   },
 });
 
-/** Removes the student and everything tied to them: saves, going, friendships, corrections, activity days, their own calendars and forwarding address, sign-in sessions. */
+/** Removes the student and everything tied to them: saves, going, ratings, friendships, corrections, activity days, their own calendars and forwarding address, sign-in sessions. */
 export const deleteAccount = mutation({
   args: {},
   returns: v.null(),
@@ -140,6 +140,7 @@ export const deleteAccount = mutation({
     const owned = await Promise.all([
       ctx.db.query("saves").withIndex("by_user", (q) => q.eq("userId", user._id)).collect(),
       ctx.db.query("going").withIndex("by_user_event", (q) => q.eq("userId", user._id)).collect(),
+      ctx.db.query("ratings").withIndex("by_user", (q) => q.eq("userId", user._id)).collect(),
       ctx.db.query("rate_limits").withIndex("by_user_kind", (q) => q.eq("userId", user._id)).collect(),
       ctx.db.query("corrections").withIndex("by_user", (q) => q.eq("userId", user._id)).collect(),
       ctx.db.query("activity_days").withIndex("by_user", (q) => q.eq("userId", user._id)).collect(),

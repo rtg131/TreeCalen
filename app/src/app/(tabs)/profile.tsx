@@ -9,6 +9,7 @@ import { AccountForm } from "@/components/add-to-calendar";
 import { Button } from "@/components/button";
 import { InterestPicker } from "@/components/interest-picker";
 import { ProfileForm } from "@/components/profile-form";
+import { MyRatings } from "@/components/ratings/my-ratings";
 import { SectionHeader, Screen } from "@/components/ui";
 import { colors, layout, space, type } from "@/constants/theme";
 import { api } from "@/convex/_generated/api";
@@ -73,6 +74,9 @@ export default function Profile() {
         </View>
         {photo.error ? <Text style={styles.error}>{photo.error}</Text> : null}
         {me.bio ? <Text style={styles.bio}>{me.bio}</Text> : null}
+
+        <SectionHeader title="Your ratings" />
+        <MyRatings name={me.name} />
 
         <SectionHeader title="About you" />
         <ProfileForm values={me} />

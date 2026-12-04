@@ -32,7 +32,9 @@ export type IconName =
   | "columns"
   | "plus"
   | "refresh"
-  | "trash";
+  | "trash"
+  | "share"
+  | "star";
 
 type Props = { name: IconName; size?: number; color?: ColorValue; strokeWidth?: number };
 
@@ -43,6 +45,8 @@ export function Icon({ name, size = 20, color = colors.ink, strokeWidth = 1.5 }:
       {name === "home" && <Path {...p} d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />}
       {name === "bookmark" && <Path {...p} d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />}
       {name === "bookmark-filled" && <Path {...p} fill={color} d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />}
+      {name === "share" && <Path {...p} d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13" />}
+      {name === "star" && <Path {...p} d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" />}
       {name === "user" && (
         <>
           <Circle {...p} cx={12} cy={8} r={4} />

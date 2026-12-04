@@ -60,6 +60,7 @@ export default function RootLayout() {
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
           <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />
           <Stack.Screen name="event/[id]" />
+          <Stack.Screen name="person/[id]" />
           <Stack.Screen name="sources" />
         </Stack>
       </SafeAreaProvider>

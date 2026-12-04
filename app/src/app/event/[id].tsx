@@ -8,6 +8,7 @@ import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { Button } from "@/components/button";
 import { CorrectionForm } from "@/components/calendar/correction-form";
+import { RatingPanel } from "@/components/ratings/rating-panel";
 import { Icon } from "@/components/icon";
 import { AppHeader, Centered, Empty, Screen } from "@/components/ui";
 import { CATEGORY_COLORS, colors, layout, radius, space, type } from "@/constants/theme";
@@ -104,6 +105,8 @@ export default function EventDetail() {
             />
           }
         />
+
+        <RatingPanel eventId={event._id} title={event.title} />
 
         {event.description ? <Text style={styles.description}>{event.description}</Text> : null}
         {event.tags.length ? (
