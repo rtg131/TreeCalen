@@ -2,6 +2,7 @@ import Google from "@auth/core/providers/google";
 import { Anonymous } from "@convex-dev/auth/providers/Anonymous";
 import { convexAuth } from "@convex-dev/auth/server";
 import type { MutationCtx } from "./_generated/server";
+import { connectDemoUser, ensureDemoSocial } from "./demo";
 import { NotStanfordError, stanfordEmail, stanfordProfile, sunetIdOf, type GoogleProfile } from "./lib/stanford";
 
 /**
@@ -42,7 +43,10 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
         if (!demoSignIn()) throw new Error("Demo sign-in is off on this deployment");
         if (existingUserId) return existingUserId;
         const id = `demo${crypto.randomUUID().replace(/-/g, "").slice(0, 4)}`;
-        return ctx.db.insert("users", { email: `${id}@demo.invalid`, sunetId: id, interests: [], isDemo: true });
+        const userId = await ctx.db.insert("users", { email: `${id}@demo.invalid`, sunetId: id, interests: [], isDemo: true });
+        // A new demo account starts with made-up friends, their ratings, and two past events to rate.
+        await connectDemoUser(ctx, userId, await ensureDemoSocial(ctx, Date.now()));
+        return userId;
       }
       const email = stanfordEmail(profile.email);
       if (!email) throw new NotStanfordError("email is not @stanford.edu");

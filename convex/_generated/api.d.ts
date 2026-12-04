@@ -32,6 +32,7 @@ import type * as auth from "../auth.js";
 import type * as corrections from "../corrections.js";
 import type * as coverage from "../coverage.js";
 import type * as crons from "../crons.js";
+import type * as demo from "../demo.js";
 import type * as events from "../events.js";
 import type * as explore from "../explore.js";
 import type * as friends from "../friends.js";
@@ -107,6 +108,7 @@ declare const fullApi: ApiFromModules<{
   corrections: typeof corrections;
   coverage: typeof coverage;
   crons: typeof crons;
+  demo: typeof demo;
   events: typeof events;
   explore: typeof explore;
   friends: typeof friends;
