@@ -55,3 +55,29 @@ export function shareText(items: { title: string; score: number; note?: string |
   const lines = items.map((r, i) => `${i + 1}. ${r.title} (${r.score}/10)`);
   return [`${who ? `${who}'s` : "My"} top Stanford events on Canopy:`, ...lines].join("\n");
 }
+
+/**
+ * How students who went would describe an event. Shown to signed-in students as counts, never
+ * with names. "meh" can't be picked together with the others.
+ */
+export const TAKES = [
+  { id: "informative", label: "Informative" },
+  { id: "career", label: "Useful for career" },
+  { id: "fun", label: "Fun" },
+  { id: "meh", label: "Meh" },
+] as const;
+export type Take = (typeof TAKES)[number]["id"];
+const TAKE_IDS: readonly string[] = TAKES.map((t) => t.id);
+
+/** Keeps known takes in TAKES order, drops repeats; "meh" alone wins over the rest only if it was picked last. */
+export function normalizeTakes(takes: string[]): Take[] {
+  const known = takes.filter((t) => TAKE_IDS.includes(t));
+  if (known.includes("meh") && known[known.length - 1] === "meh") return ["meh"];
+  return TAKE_IDS.filter((id) => id !== "meh" && known.includes(id)) as Take[];
+}
+
+/** Picking a take: "meh" clears the others, any other take clears "meh". */
+export function toggleTake(current: Take[], take: Take): Take[] {
+  if (current.includes(take)) return current.filter((t) => t !== take);
+  return normalizeTakes([...current.filter((t) => (take === "meh" ? false : t !== "meh")), take]);
+}

@@ -96,3 +96,39 @@ describe("ratings", () => {
     expect((await client.query(api.ratings.mine, {}))!.toRate).toEqual([]);
   });
 });
+
+describe("takes", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  test("students see counts from everyone who went, without names; not before the event", async () => {
+    const { t, event, as } = await setup();
+    const fair = await event("Career Fair", NOW - 5 * H);
+    const later = await event("Tomorrow Talk", NOW + 20 * H);
+    const ada = await as("ada", "Ada Lovelace");
+    const bob = await as("bob", "Bob Smith");
+    const eve = await as("eve", "Eve Stranger");
+
+    expect(await codeOf(ada.client.mutation(api.ratings.setTakes, { eventId: later, takes: ["fun"] }))).toBe("too_early");
+    await ada.client.mutation(api.ratings.setTakes, { eventId: fair, takes: ["career", "informative", "bogus"] });
+    await bob.client.mutation(api.ratings.setTakes, { eventId: fair, takes: ["career"] });
+
+    const seen = (await eve.client.query(api.ratings.forEvent, { eventId: fair }))!;
+    expect(seen.takes).toEqual([
+      { id: "career", label: "Useful for career", count: 2 },
+      { id: "informative", label: "Informative", count: 1 },
+    ]);
+    expect(seen.takeCount).toBe(2);
+    expect(JSON.stringify(seen)).not.toMatch(/Ada|Bob|ada|bob/);
+    expect((await ada.client.query(api.ratings.forEvent, { eventId: fair }))!.myTakes).toEqual(["informative", "career"]);
+
+    // Signed out (demo public reads): no takes.
+    expect((await t.query(api.ratings.forEvent, { eventId: fair }))!.takes).toEqual([]);
+
+    await ada.client.mutation(api.ratings.setTakes, { eventId: fair, takes: [] });
+    expect((await eve.client.query(api.ratings.forEvent, { eventId: fair }))!.takeCount).toBe(1);
+  });
+});

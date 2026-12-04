@@ -10,7 +10,7 @@ import { Chip } from "@/components/ui";
 import { colors, layout, radius, space, type } from "@/constants/theme";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { MAX_SCORE, NOTE_LIMIT, scoreWord, shareText, type Visibility } from "@/convex/lib/ratings";
+import { MAX_SCORE, NOTE_LIMIT, scoreWord, shareText, TAKES, toggleTake, type Take, type Visibility } from "@/convex/lib/ratings";
 import { ScoreBadge, scoreColor, shareMessage } from "./score";
 
 const SCORES = Array.from({ length: MAX_SCORE }, (_, i) => i + 1);
@@ -22,6 +22,7 @@ const SCORES = Array.from({ length: MAX_SCORE }, (_, i) => i + 1);
 export function RatingPanel({ eventId, title }: { eventId: Id<"events">; title: string }) {
   const data = useQuery(api.ratings.forEvent, { eventId });
   const rate = useMutation(api.ratings.rate);
+  const setTakes = useMutation(api.ratings.setTakes);
   const remove = useMutation(api.ratings.remove);
   const [editing, setEditing] = useState(false);
   const [score, setScore] = useState<number | null>(null);
@@ -39,7 +40,9 @@ export function RatingPanel({ eventId, title }: { eventId: Id<"events">; title: 
     setEditing(true);
   };
 
-  if (!data || (!data.canRate && !data.friends.length)) return null;
+  if (!data || (!data.canRate && !data.friends.length && !data.takes.length)) return null;
+  const myTakes = data.myTakes as Take[];
+  const pickTake = (take: Take) => setTakes({ eventId, takes: toggleTake(myTakes, take) }).catch(() => setMessage("Couldn't save. Check your connection."));
   const showForm = data.canRate && (editing || !mine);
 
   const save = async () => {
@@ -130,6 +133,38 @@ export function RatingPanel({ eventId, title }: { eventId: Id<"events">; title: 
       )}
       {message ? <Text style={styles.meta}>{message}</Text> : null}
 
+      {data.canRate || data.takes.length ? (
+        <View style={styles.takes} testID="event-takes">
+          <Text style={styles.subheading}>What was it like?</Text>
+          {data.canRate ? (
+            <>
+              <View style={styles.row}>
+                {TAKES.map((t) => (
+                  <Chip key={t.id} testID={`take-${t.id}`} label={t.label} selected={myTakes.includes(t.id)} onPress={() => pickTake(t.id)} />
+                ))}
+              </View>
+              <Text style={styles.meta}>Pick any that fit. Other students see the totals, never who picked what.</Text>
+            </>
+          ) : null}
+          {data.takes.length ? (
+            <View style={styles.tally}>
+              {data.takes.map((t) => (
+                <View key={t.id} style={styles.tallyRow}>
+                  <Text style={styles.tallyLabel}>{t.label}</Text>
+                  <View style={styles.bar}>
+                    <View style={[styles.barFill, { width: `${Math.round((t.count / Math.max(data.takeCount, 1)) * 100)}%`, backgroundColor: t.id === "meh" ? colors.subtle : t.id === "fun" ? colors.gold : t.id === "career" ? colors.brand : colors.green }]} />
+                  </View>
+                  <Text style={styles.tallyCount}>{t.count}</Text>
+                </View>
+              ))}
+              <Text style={styles.meta}>
+                From {data.takeCount} {data.takeCount === 1 ? "student" : "students"} who went
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
       {data.friends.length ? (
         <View style={styles.friends}>
           <View style={styles.row}>
@@ -169,6 +204,13 @@ const styles = StyleSheet.create({
   mineWord: { ...type.bodyStrong },
   note: { ...type.meta, color: colors.ink, fontStyle: "italic" },
   meta: { ...type.tag, color: colors.muted },
+  takes: { gap: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingTop: space.md },
+  tally: { gap: 6 },
+  tallyRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
+  tallyLabel: { ...type.tag, color: colors.ink, width: 118 },
+  bar: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.secondary, overflow: "hidden" },
+  barFill: { height: 8, borderRadius: 4 },
+  tallyCount: { ...type.tag, ...type.numeric, color: colors.muted, width: 24, textAlign: "right" },
   friends: { gap: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingTop: space.md },
   friend: { flexDirection: "row", alignItems: "center", gap: space.md },
   friendName: { ...type.label, color: colors.ink },

@@ -156,6 +156,19 @@ export default defineSchema({
     .index("by_user_event", ["userId", "eventId"])
     .index("by_event", ["eventId"]),
 
+  /**
+   * How a student who went describes an event ("informative", "career", "fun", "meh"; see
+   * lib/ratings.ts TAKES). Other signed-in students see the counts only, never who picked what.
+   */
+  event_takes: defineTable({
+    userId: v.id("users"),
+    eventId: v.id("events"),
+    takes: v.array(v.string()),
+    updatedAt: v.number(),
+  })
+    .index("by_user_event", ["userId", "eventId"])
+    .index("by_event", ["eventId"]),
+
   saves: defineTable({
     userId: v.id("users"),
     eventId: v.id("events"),

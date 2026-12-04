@@ -39,3 +39,16 @@ describe("display helpers", () => {
     expect(shareText([{ title: "A", score: 9 }, { title: "B", score: 7 }])).toBe("My top Stanford events on Canopy:\n1. A (9/10)\n2. B (7/10)");
   });
 });
+
+describe("takes", async () => {
+  const { normalizeTakes, toggleTake } = await import("./ratings");
+  it("orders, dedupes and drops unknown takes", () => {
+    expect(normalizeTakes(["fun", "informative", "fun", "boring"])).toEqual(["informative", "fun"]);
+  });
+  it("meh excludes the rest", () => {
+    expect(toggleTake(["fun", "career"], "meh")).toEqual(["meh"]);
+    expect(toggleTake(["meh"], "fun")).toEqual(["fun"]);
+    expect(toggleTake(["fun"], "fun")).toEqual([]);
+    expect(toggleTake(["fun"], "informative")).toEqual(["informative", "fun"]);
+  });
+});

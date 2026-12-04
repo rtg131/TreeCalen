@@ -8,7 +8,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { displayName, firstName, friendIdsOf, friendshipBetween } from "./lib/friends";
 import { currentUser, requireUser } from "./lib/me";
-import { average, canRate, checkRating } from "./lib/ratings";
+import { average, canRate, checkRating, normalizeTakes, TAKES } from "./lib/ratings";
 
 const LIST_LIMIT = 200;
 const FEED_LIMIT = 40;
@@ -66,6 +66,28 @@ export const rate = mutation({
   },
 });
 
+/** Describe an event you went to: informative, useful for career, fun, or meh. An empty list clears it. */
+export const setTakes = mutation({
+  args: { eventId: v.id("events"), takes: v.array(v.string()) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const event = await ctx.db.get(args.eventId);
+    if (!event || event.hiddenAt) throw new ConvexError({ code: "not_found", message: "This event is gone" });
+    if (!canRate(event, Date.now())) throw new ConvexError({ code: "too_early", message: "You can describe this once it's happened" });
+    const takes = normalizeTakes(args.takes.slice(0, TAKES.length));
+    const existing = await ctx.db
+      .query("event_takes")
+      .withIndex("by_user_event", (q) => q.eq("userId", user._id).eq("eventId", event._id))
+      .unique();
+    if (!takes.length) {
+      if (existing) await ctx.db.delete(existing._id);
+    } else if (existing) await ctx.db.patch(existing._id, { takes, updatedAt: Date.now() });
+    else await ctx.db.insert("event_takes", { userId: user._id, eventId: event._id, takes, updatedAt: Date.now() });
+    return null;
+  },
+});
+
 export const remove = mutation({
   args: { eventId: v.id("events") },
   returns: v.null(),
@@ -87,7 +109,7 @@ export const forEvent = query({
     const event = await ctx.db.get(eventId);
     if (!event) return null;
     const user = await currentUser(ctx);
-    if (!user) return { canRate: false, mine: null, friends: [], friendsAverage: null };
+    if (!user) return { canRate: false, mine: null, friends: [], friendsAverage: null, myTakes: [], takes: [], takeCount: 0 };
     const mine = await ctx.db
       .query("ratings")
       .withIndex("by_user_event", (q) => q.eq("userId", user._id).eq("eventId", eventId))
@@ -101,7 +123,22 @@ export const forEvent = query({
       if (friend) friends.push({ ...person(friend), score: r.score, note: r.note ?? null, ratedAt: r.ratedAt });
     }
     friends.sort((a, b) => b.score - a.score);
+    // Takes from every student who went, as counts only.
+    const takeRows = await ctx.db.query("event_takes").withIndex("by_event", (q) => q.eq("eventId", eventId)).take(1000);
+    const counts = new Map<string, number>();
+    let myTakes: string[] = [];
+    let takeCount = 0;
+    for (const row of takeRows) {
+      if (row.userId === user._id) myTakes = row.takes;
+      if (!row.takes.length) continue;
+      takeCount++;
+      for (const t of row.takes) counts.set(t, (counts.get(t) ?? 0) + 1);
+    }
+    const takes = TAKES.map((t) => ({ id: t.id, label: t.label, count: counts.get(t.id) ?? 0 })).filter((t) => t.count > 0).sort((a, b) => b.count - a.count);
     return {
+      myTakes,
+      takes,
+      takeCount,
       canRate: canRate(event, Date.now()),
       mine: mine ? { score: mine.score, note: mine.note ?? null, visibility: mine.visibility } : null,
       friends,
