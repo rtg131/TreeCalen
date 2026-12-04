@@ -130,9 +130,16 @@ export default function CalendarScreen() {
                 accessibilityRole="tab"
                 accessibilityState={{ selected: view === v.id }}
                 onPress={() => update({ view: v.id })}
-                style={[styles.segmentItem, compact && { flex: 1 }, view === v.id && styles.segmentOn]}
+                style={[styles.segmentItem, compact && styles.segmentItemCompact, view === v.id && styles.segmentOn]}
               >
-                <Text style={[styles.segmentText, view === v.id && styles.segmentTextOn]}>{compact && v.id === "week" ? "3 days" : v.label}</Text>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
+                  style={[styles.segmentText, view === v.id && styles.segmentTextOn]}
+                >
+                  {compact && v.id === "week" ? "3 days" : v.label}
+                </Text>
               </Pressable>
             ))}
           </View>
@@ -216,10 +223,12 @@ const styles = StyleSheet.create({
   title: { fontSize: 21, lineHeight: 26, fontWeight: "500", color: colors.ink, marginLeft: space.sm, flexShrink: 1 },
   search: { flexDirection: "row", alignItems: "center", gap: space.sm, height: 36, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: colors.bg, minWidth: 200 },
   searchInput: { flex: 1, ...type.body, color: colors.ink, paddingVertical: 0, outlineStyle: "none" } as object,
-  segment: { flexDirection: "row", borderRadius: radius.pill, borderWidth: 1, borderColor: colors.lineStrong, overflow: "hidden" },
-  segmentItem: { height: 34, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" },
+  // A segmented control: equal slots on phones, the selected one an inset pill.
+  segment: { flexDirection: "row", alignItems: "center", padding: 2, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.lineStrong },
+  segmentItem: { height: 30, paddingHorizontal: 14, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
+  segmentItemCompact: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, paddingHorizontal: space.xs },
   segmentOn: { backgroundColor: colors.brandSoft },
-  segmentText: { ...type.label, color: colors.muted },
+  segmentText: { ...type.label, color: colors.muted, textAlign: "center" },
   segmentTextOn: { color: colors.brand, fontWeight: "600" },
   body: { flex: 1, flexDirection: "row" },
   rail: { width: 272, borderRightWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
