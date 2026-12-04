@@ -52,15 +52,15 @@ describe("ratings", () => {
     expect(mine.ratings.map((r) => [r.title, r.score, r.note])).toEqual([["Jazz Night", 9, "amazing"], ["AI Talk", 8, null]]);
     expect(mine.average).toBe(8.5);
     const panel = (await client.query(api.ratings.forEvent, { eventId: jazz }))!;
-    expect(panel).toMatchObject({ canRate: true, mine: { score: 9, visibility: "friends" } });
+    expect(panel).toMatchObject({ canRate: true, mine: { score: 9, note: "amazing" } });
     expect((await client.query(api.ratings.forEvent, { eventId: later }))!.canRate).toBe(false);
 
     await client.mutation(api.ratings.remove, { eventId: talk });
     expect((await client.query(api.ratings.mine, {}))!.ratings).toHaveLength(1);
   });
 
-  test("friends see shared ratings; 'Only me' and non-friends don't", async () => {
-    const { event, as, befriend } = await setup();
+  test("friends see every rating on your profile; non-friends see none", async () => {
+    const { t, event, as, befriend } = await setup();
     const jazz = await event("Jazz Night", NOW - 5 * H);
     const talk = await event("AI Talk", NOW - 5 * H);
     const ada = await as("ada", "Ada Lovelace");
@@ -69,18 +69,20 @@ describe("ratings", () => {
     await befriend(ada.userId, bob.userId);
 
     await bob.client.mutation(api.ratings.rate, { eventId: jazz, score: 9, note: "go next time" });
-    await bob.client.mutation(api.ratings.rate, { eventId: talk, score: 3, visibility: "private" });
+    await bob.client.mutation(api.ratings.rate, { eventId: talk, score: 3 });
+    await t.run((ctx) => ctx.db.patch(bob.userId, { major: "Physics", classYear: 2027, bio: "Concert regular" }));
 
     const panel = (await ada.client.query(api.ratings.forEvent, { eventId: jazz }))!;
     expect(panel.friends.map((f) => [f.firstName, f.score, f.note])).toEqual([["Bob", 9, "go next time"]]);
     expect(panel.friendsAverage).toBe(9);
-    expect((await ada.client.query(api.ratings.forEvent, { eventId: talk }))!.friends).toEqual([]);
+    expect((await ada.client.query(api.ratings.forEvent, { eventId: talk }))!.friends.map((f) => f.score)).toEqual([3]);
     expect((await eve.client.query(api.ratings.forEvent, { eventId: jazz }))!.friends).toEqual([]);
 
     const feed = (await ada.client.query(api.ratings.friendsFeed, {}))!;
-    expect(feed.map((f) => [f.firstName, f.title, f.score])).toEqual([["Bob", "Jazz Night", 9]]);
+    expect(feed.map((f) => [f.firstName, f.title, f.score]).sort()).toEqual([["Bob", "AI Talk", 3], ["Bob", "Jazz Night", 9]]);
     const bobPage = (await ada.client.query(api.ratings.ofFriend, { userId: bob.userId }))!;
-    expect(bobPage.ratings.map((r) => r.title)).toEqual(["Jazz Night"]);
+    expect(bobPage.ratings.map((r) => r.title)).toEqual(["Jazz Night", "AI Talk"]);
+    expect(bobPage).toMatchObject({ name: "Bob Smith", profileLine: "Physics · Class of 2027", bio: "Concert regular", average: 6 });
     expect(await eve.client.query(api.ratings.ofFriend, { userId: bob.userId })).toBeNull();
   });
 

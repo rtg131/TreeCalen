@@ -1,21 +1,20 @@
 /**
  * Post-event ratings out of 10 (rules in lib/ratings.ts). A student rates events they went to,
- * keeps a ranked list on the Me tab, and friends see each other's ratings unless one is marked
- * "Only me". Nobody outside a student's accepted friends ever sees who rated what.
+ * keeps a ranked list on their profile, and all of it is shown to their friends. Nobody outside a
+ * student's accepted friends ever sees who rated what.
  */
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { displayName, firstName, friendIdsOf, friendshipBetween } from "./lib/friends";
 import { currentUser, requireUser } from "./lib/me";
+import { profileLine } from "./lib/profile";
 import { average, canRate, checkRating, normalizeTakes, TAKES } from "./lib/ratings";
 
 const LIST_LIMIT = 200;
 const FEED_LIMIT = 40;
 const TO_RATE_DAYS = 14;
 const DAY = 86_400_000;
-
-const visibility = v.union(v.literal("friends"), v.literal("private"));
 
 const eventSummary = (e: Doc<"events">) => ({
   eventId: e._id,
@@ -30,14 +29,13 @@ const eventSummary = (e: Doc<"events">) => ({
 
 const person = (u: Doc<"users">) => ({ userId: u._id, name: displayName(u), firstName: firstName(u), sunetId: u.sunetId, image: u.image ?? null });
 
-async function ratedList(ctx: QueryCtx, userId: Id<"users">, onlyShared: boolean) {
+async function ratedList(ctx: QueryCtx, userId: Id<"users">) {
   const rows = await ctx.db.query("ratings").withIndex("by_user_score", (q) => q.eq("userId", userId)).order("desc").take(LIST_LIMIT);
   const out = [];
   for (const r of rows) {
-    if (onlyShared && r.visibility !== "friends") continue;
     const event = await ctx.db.get(r.eventId);
     if (!event) continue;
-    out.push({ ...eventSummary(event), score: r.score, note: r.note ?? null, visibility: r.visibility, ratedAt: r.ratedAt });
+    out.push({ ...eventSummary(event), score: r.score, note: r.note ?? null, ratedAt: r.ratedAt });
   }
   // Highest first; ties go to the most recent.
   out.sort((a, b) => b.score - a.score || b.ratedAt - a.ratedAt);
@@ -46,7 +44,7 @@ async function ratedList(ctx: QueryCtx, userId: Id<"users">, onlyShared: boolean
 
 /** Rate an event you went to (or change your rating). */
 export const rate = mutation({
-  args: { eventId: v.id("events"), score: v.number(), note: v.optional(v.union(v.string(), v.null())), visibility: v.optional(visibility) },
+  args: { eventId: v.id("events"), score: v.number(), note: v.optional(v.union(v.string(), v.null())) },
   returns: v.null(),
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
@@ -59,7 +57,7 @@ export const rate = mutation({
       .query("ratings")
       .withIndex("by_user_event", (q) => q.eq("userId", user._id).eq("eventId", event._id))
       .unique();
-    const fields = { score: checked.score, note: checked.note, visibility: args.visibility ?? existing?.visibility ?? "friends", ratedAt: Date.now() };
+    const fields = { score: checked.score, note: checked.note, visibility: undefined, ratedAt: Date.now() };
     if (existing) await ctx.db.patch(existing._id, fields);
     else await ctx.db.insert("ratings", { userId: user._id, eventId: event._id, ...fields });
     return null;
@@ -118,7 +116,7 @@ export const forEvent = query({
     const rows = await ctx.db.query("ratings").withIndex("by_event", (q) => q.eq("eventId", eventId)).take(500);
     const friends = [];
     for (const r of rows) {
-      if (r.visibility !== "friends" || !friendIds.has(r.userId)) continue;
+      if (!friendIds.has(r.userId)) continue;
       const friend = await ctx.db.get(r.userId);
       if (friend) friends.push({ ...person(friend), score: r.score, note: r.note ?? null, ratedAt: r.ratedAt });
     }
@@ -140,7 +138,7 @@ export const forEvent = query({
       takes,
       takeCount,
       canRate: canRate(event, Date.now()),
-      mine: mine ? { score: mine.score, note: mine.note ?? null, visibility: mine.visibility } : null,
+      mine: mine ? { score: mine.score, note: mine.note ?? null } : null,
       friends,
       friendsAverage: average(friends.map((f) => f.score)),
     };
@@ -153,7 +151,7 @@ export const mine = query({
   handler: async (ctx) => {
     const user = await currentUser(ctx);
     if (!user) return null;
-    const ratings = await ratedList(ctx, user._id, false);
+    const ratings = await ratedList(ctx, user._id);
     const rated = new Set(ratings.map((r) => r.eventId));
     const now = Date.now();
     const [going, saves] = await Promise.all([
@@ -174,7 +172,7 @@ export const mine = query({
   },
 });
 
-/** A friend's shared ratings, best first. Null unless you're friends. */
+/** A friend's profile: who they are and every event they've rated, best first. Null unless you're friends. */
 export const ofFriend = query({
   args: { userId: v.id("users") },
   handler: async (ctx, { userId }) => {
@@ -186,8 +184,15 @@ export const ofFriend = query({
       const link = await friendshipBetween(ctx, user._id, friend._id);
       if (link?.status !== "accepted") return null;
     }
-    const ratings = await ratedList(ctx, friend._id, friend._id !== user._id);
-    return { ...person(friend), ratings, average: average(ratings.map((r) => r.score)) };
+    const ratings = await ratedList(ctx, friend._id);
+    return {
+      ...person(friend),
+      image: (friend.photoId ? await ctx.storage.getUrl(friend.photoId) : null) ?? friend.image ?? null,
+      profileLine: profileLine(friend),
+      bio: friend.bio ?? null,
+      ratings,
+      average: average(ratings.map((r) => r.score)),
+    };
   },
 });
 
@@ -203,7 +208,6 @@ export const friendsFeed = query({
       if (!friend) continue;
       const rows = await ctx.db.query("ratings").withIndex("by_user", (q) => q.eq("userId", friendId)).order("desc").take(FEED_LIMIT);
       for (const r of rows) {
-        if (r.visibility !== "friends") continue;
         const event = await ctx.db.get(r.eventId);
         if (event) items.push({ ...person(friend), ...eventSummary(event), score: r.score, note: r.note ?? null, ratedAt: r.ratedAt });
       }

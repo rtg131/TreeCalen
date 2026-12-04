@@ -1,5 +1,5 @@
 /**
- * Post-event ratings: a whole number from 1 to 10, an optional short note, and who sees it.
+ * Post-event ratings: a whole number from 1 to 10 and an optional short note. Friends see them all.
  * Pure rules shared by the server (convex/ratings.ts) and the app (live form state, share text).
  */
 import { endOf } from "./when";
@@ -7,8 +7,6 @@ import { endOf } from "./when";
 export const MIN_SCORE = 1;
 export const MAX_SCORE = 10;
 export const NOTE_LIMIT = 280;
-export const VISIBILITIES = ["friends", "private"] as const;
-export type Visibility = (typeof VISIBILITIES)[number];
 
 const HOUR = 3_600_000;
 /** An event this long (exhibitions, all-day fairs) can be rated once it has started. */

@@ -10,7 +10,7 @@ import { Chip } from "@/components/ui";
 import { colors, layout, radius, space, type } from "@/constants/theme";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { MAX_SCORE, NOTE_LIMIT, scoreWord, shareText, TAKES, toggleTake, type Take, type Visibility } from "@/convex/lib/ratings";
+import { MAX_SCORE, NOTE_LIMIT, scoreWord, shareText, TAKES, toggleTake, type Take } from "@/convex/lib/ratings";
 import { ScoreBadge, scoreColor, shareMessage } from "./score";
 
 const SCORES = Array.from({ length: MAX_SCORE }, (_, i) => i + 1);
@@ -27,7 +27,6 @@ export function RatingPanel({ eventId, title }: { eventId: Id<"events">; title: 
   const [editing, setEditing] = useState(false);
   const [score, setScore] = useState<number | null>(null);
   const [note, setNote] = useState("");
-  const [visibility, setVisibility] = useState<Visibility>("friends");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -36,7 +35,6 @@ export function RatingPanel({ eventId, title }: { eventId: Id<"events">; title: 
     if (!mine) return;
     setScore(mine.score);
     setNote(mine.note ?? "");
-    setVisibility(mine.visibility);
     setEditing(true);
   };
 
@@ -50,7 +48,7 @@ export function RatingPanel({ eventId, title }: { eventId: Id<"events">; title: 
     setBusy(true);
     setMessage(null);
     try {
-      await rate({ eventId, score, note: note.trim() ? note : null, visibility });
+      await rate({ eventId, score, note: note.trim() ? note : null });
       setEditing(false);
     } catch (e) {
       setMessage(e instanceof ConvexError ? ((e.data as { message?: string }).message ?? "Couldn't save") : "Couldn't save. Check your connection.");
@@ -103,10 +101,7 @@ export function RatingPanel({ eventId, title }: { eventId: Id<"events">; title: 
             placeholderTextColor={colors.subtle}
             style={styles.input}
           />
-          <View style={styles.row}>
-            <Chip label="Friends can see" selected={visibility === "friends"} onPress={() => setVisibility("friends")} />
-            <Chip label="Only me" selected={visibility === "private"} onPress={() => setVisibility("private")} />
-          </View>
+          <Text style={styles.meta}>Your ratings show on your profile for your friends to see.</Text>
           <View style={styles.actions}>
             {mine ? <Button label="Cancel" variant="ghost" onPress={() => setEditing(false)} /> : null}
             <Button testID="rating-save" label={mine ? "Update rating" : "Save rating"} onPress={save} loading={busy} disabled={score === null || busy} />
@@ -119,7 +114,7 @@ export function RatingPanel({ eventId, title }: { eventId: Id<"events">; title: 
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[styles.mineWord, { color: scoreColor(mine.score) }]}>{scoreWord(mine.score)}</Text>
               {mine.note ? <Text style={styles.note}>“{mine.note}”</Text> : null}
-              <Text style={styles.meta}>{mine.visibility === "friends" ? "Friends can see this" : "Only you can see this"}</Text>
+              <Text style={styles.meta}>On your profile for friends to see</Text>
             </View>
           </View>
           <View style={styles.actions}>

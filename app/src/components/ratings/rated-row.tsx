@@ -12,7 +12,6 @@ export type RatedItem = {
   venue: string | null;
   score: number;
   note: string | null;
-  visibility?: "friends" | "private";
 };
 
 const dateText = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Los_Angeles" });
@@ -32,7 +31,7 @@ export function RatedRow({ item, rank, by }: { item: RatedItem; rank?: number; b
           {item.title}
         </Text>
         <Text style={styles.meta} numberOfLines={1}>
-          {[dateText(item.startTime), item.venue, item.visibility === "private" ? "Only you" : null].filter(Boolean).join(" · ")}
+          {[dateText(item.startTime), item.venue].filter(Boolean).join(" · ")}
         </Text>
         {item.note ? (
           <Text style={styles.note} numberOfLines={3}>

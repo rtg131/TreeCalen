@@ -147,8 +147,8 @@ export default defineSchema({
     eventId: v.id("events"),
     score: v.number(),
     note: v.optional(v.string()),
-    /** "friends": accepted friends see it; "private": only the student. */
-    visibility: v.union(v.literal("friends"), v.literal("private")),
+    /** No longer used: every rating shows on the student's profile to their friends. Kept for older rows. */
+    visibility: v.optional(v.union(v.literal("friends"), v.literal("private"))),
     ratedAt: v.number(),
   })
     .index("by_user", ["userId", "ratedAt"])

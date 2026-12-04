@@ -23,8 +23,7 @@ export function MyRatings({ name }: { name?: string | null }) {
   const shown = all ? ratings : ratings.slice(0, SHOWN);
 
   const share = async () => {
-    const top = ratings.filter((r) => r.visibility === "friends").slice(0, 5);
-    const result = await shareMessage(shareText(top.length ? top : ratings.slice(0, 5), name?.split(/\s+/)[0]));
+    const result = await shareMessage(shareText(ratings.slice(0, 5), name?.split(/\s+/)[0]));
     setNote(result === "copied" ? "Copied to clipboard" : null);
   };
 
@@ -42,6 +41,7 @@ export function MyRatings({ name }: { name?: string | null }) {
         {ratings.length > 1 ? <Button label="Share list" variant="outline" icon={<Icon name="share" size={16} />} onPress={share} /> : null}
       </View>
       {note ? <Text style={styles.hint}>{note}</Text> : null}
+      {ratings.length ? <Text style={styles.hint}>Your friends see this list on your profile.</Text> : null}
 
       {toRate.length ? (
         <View style={styles.toRate}>
@@ -59,7 +59,7 @@ export function MyRatings({ name }: { name?: string | null }) {
       ) : null}
 
       {ratings.length === 0 ? (
-        <Text style={styles.hint}>After you go to an event, open it and give it a score out of 10. Your ranked list shows up here, and friends can see it.</Text>
+        <Text style={styles.hint}>After you go to an event, open it and give it a score out of 10. Your ranked list shows up here and on your profile for friends.</Text>
       ) : (
         shown.map((r, i) => <RatedRow key={r.eventId} item={r} rank={i + 1} />)
       )}
