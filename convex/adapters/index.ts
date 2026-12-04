@@ -84,4 +84,22 @@ export const DEFAULT_FEEDS: { source: string; name: string; url: string; interva
     intervalMinutes: 720,
     tier: f.tier,
   })),
+  // Added by hand (checked 2026-12-03: robots.txt allows them, not on Localist). The H&S sites use
+  // "hb-card" teasers, which stanford-sites reads without a model.
+  ...[
+    { name: "Mathematics seminars", url: "https://mathematics.stanford.edu/events/upcoming-events" },
+    { name: "Statistics seminars", url: "https://statistics.stanford.edu/seminars-events/all-upcoming-events" },
+    { name: "Chemistry", url: "https://chemistry.stanford.edu/events/upcoming-events" },
+    { name: "Philosophy", url: "https://philosophy.stanford.edu/events/upcoming-events" },
+    { name: "History & Philosophy of Science colloquia", url: "https://hps.stanford.edu/colloquia/colloquia-2026-27" },
+    { name: "Anthropology colloquium", url: "https://anthropology.stanford.edu/events/colloquium" },
+    { name: "Stanford Redwood City", url: "https://redwoodcity.stanford.edu/events" },
+    { name: "SystemX Alliance", url: "https://systemx.stanford.edu/events" },
+  ].map((f) => ({ source: `site:${new URL(f.url).host}`, name: `${f.name} (events)`, url: f.url, intervalMinutes: 720, tier: "stanford-sites" })),
+  // Public iCal feeds of Stanford groups (WordPress events-calendar and club Luma calendars). The
+  // Founders' Club calendar isn't listed: Luma discovery (lib/discover.ts) already subscribes to it.
+  { source: "site:srp.med.stanford.edu", name: "Stanford Medicine at Research Park (events)", url: "https://srp.med.stanford.edu/events/?ical=1", intervalMinutes: 720, tier: "ical" },
+  { source: "luma-blockchain-club", name: "Stanford Blockchain Club (Luma)", url: "https://api.lu.ma/ics/get?entity=calendar&id=cal-8cG76po3kxyjrJP", intervalMinutes: 360, tier: "ical" },
+  { source: "luma-ases", name: "ASES Stanford (Luma)", url: "https://api.lu.ma/ics/get?entity=calendar&id=cal-j6ULzOr7M54L7Yd", intervalMinutes: 360, tier: "ical" },
+  { source: "luma-ai-club", name: "Stanford AI Club (Luma)", url: "https://api.lu.ma/ics/get?entity=calendar&id=cal-3fJaRNpMdcI1XRH", intervalMinutes: 360, tier: "ical" },
 ];

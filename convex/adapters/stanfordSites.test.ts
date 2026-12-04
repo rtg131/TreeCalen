@@ -54,3 +54,49 @@ describe("venueCoords", () => {
     expect(venueCoords("Somewhere near Gates")).toBeUndefined();
   });
 });
+
+describe("H&S hb-card listings (no <time datetime>)", async () => {
+  const { default: math } = await import("../../fixtures/stanford-sites/math-upcoming.html?raw");
+  const { parseStanfordSite, yearFor } = await import("./stanfordSites");
+  const NOW = Date.parse("2026-12-03T20:00:00Z");
+  const events = parseStanfordSite(math, "https://mathematics.stanford.edu/events/upcoming-events", "Mathematics", NOW);
+
+  test("reads date tile + clock time in Pacific time, with series, room and speaker", () => {
+    expect(events).toHaveLength(10);
+    expect(events[0]).toMatchObject({
+      source: "stanford-sites",
+      title: "Modified scattering problem for the Vlasov--Poisson equation",
+      url: "https://mathematics.stanford.edu/events/modified-scattering-problem-vlasov-poisson-equation",
+      startsAt: "2026-12-04T11:30:00-08:00",
+      organizer: "Mathematics",
+      sourceEventType: "Student Geometry",
+      location: { online: false, name: "384H", city: "Stanford" },
+    });
+    expect(events[0].description).toBe("Speaker: Saehoon Eo (Stanford)");
+    expect(new Set(events.map((e) => e.sourceId)).size).toBe(events.length);
+  });
+
+  test("the hidden 'on Dec 04' screen-reader text stays out of titles", () => {
+    expect(events.every((e) => !/ on [A-Z][a-z]{2} \d{2}$/.test(e.title))).toBe(true);
+  });
+
+  test("skips Localist copies and past cards; reads time ranges", () => {
+    const card = (img: string, month: string, day: string, time: string, href: string) => `<div class="hb-card">
+      <img src="${img}"><div class="hb-card__date-tile"><div class="hb-card__date-tile-month">${month}</div><div class="hb-card__date-tile-day">${day}</div></div>
+      <div class="hb-card__title"><h2><a href="${href}">Seminar ${href}</a></h2></div>
+      <div class="hb-card__icon--date"><span class="field-content">${time}</span></div></div>`;
+    const page = [
+      card("/files/events/localist/x.jpg", "Dec", "05", "3:00 PM", "/a"),
+      card("/files/x.jpg", "Nov", "02", "3:00 PM", "/b"),
+      card("/files/x.jpg", "Jan", "14", "4:30 PM - 6:00 PM", "/c"),
+    ].join("");
+    const out = parseStanfordSite(page, "https://philosophy.stanford.edu/events", "Philosophy", NOW);
+    expect(out.map((e) => [e.title, e.startsAt, e.endsAt])).toEqual([["Seminar /c", "2027-01-14T16:30:00-08:00", "2027-01-14T18:00:00-08:00"]]);
+  });
+
+  test("a yearless date picks the nearest year", () => {
+    expect(yearFor(0, 15, NOW)).toBe(2027);
+    expect(yearFor(10, 20, NOW)).toBe(2026);
+    expect(yearFor(11, 31, NOW)).toBe(2026);
+  });
+});
