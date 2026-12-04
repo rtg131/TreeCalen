@@ -41,8 +41,16 @@ describe("demo social data", () => {
     expect(profile.profileLine).toBe("Computer Science · Class of 2027 · she/her");
     expect(profile.ratings[0]).toMatchObject({ title: "CS Seminar: How Large Language Models Reason", score: 10 });
 
+    // Friends going to upcoming demo events, on the calendar and the event page.
+    const range = (await me.query(api.events.range, { from: NOW - 86_400_000, to: NOW + 7 * 86_400_000 }))!;
+    const diwali = range.find((e) => e.title === "Diwali Celebration")!;
+    expect(diwali.friendsGoing.sort()).toEqual(["Jordan", "Maya", "Priya", "Sam"]);
+    const page = (await me.query(api.events.get, { id: diwali._id }))!;
+    expect(page.friendsGoingPeople.map((p) => p.name).sort()).toEqual(["Jordan Ortiz", "Maya Chen", "Priya Patel", "Sam Kim"]);
+    expect(page.goingCount).toBe(4);
+
     const events = await t.run((ctx) => ctx.db.query("events").collect());
     expect(events.filter((e) => e.sourceId.startsWith("demo-past-"))).toHaveLength(8);
-    expect(events.every((e) => e.startTime < NOW)).toBe(true);
+    expect(events.filter((e) => e.sourceId.startsWith("demo-past-")).every((e) => e.startTime < NOW)).toBe(true);
   });
 });

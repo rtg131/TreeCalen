@@ -57,6 +57,9 @@ export function groupByDay<T extends { startTime: number }>(items: T[], now = Da
   return groups;
 }
 
+/** "1 friend going", "3 friends going". */
+export const friendsCount = (n: number) => `${n} ${n === 1 ? "friend" : "friends"} going`;
+
 export function friendsLine(names: string[]) {
   if (names.length === 0) return "";
   if (names.length === 1) return `${names[0]} is going`;

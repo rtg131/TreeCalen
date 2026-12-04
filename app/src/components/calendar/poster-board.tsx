@@ -9,7 +9,7 @@ import { tint } from "@/lib/calendar-prefs";
 import { MONTHS_SHORT, clock, isAllDayish, occursOn } from "@/lib/dates";
 import { dayHeader } from "@/lib/format";
 
-import { QuickSave, TagDots } from "./blocks";
+import { FriendsGoing, QuickSave, TagDots } from "./blocks";
 import type { CalEvent } from "./types";
 
 const THEME_LABEL = Object.fromEntries(THEMES.map((t) => [t.id, t.label]));
@@ -93,6 +93,7 @@ function Poster({ event, width, onPress }: { event: CalEvent; width: number; onP
           {when}
           {event.venue || event.isOnline ? `, ${event.isOnline ? "online" : event.venue!.split(/[.:]\s/)[0]}` : ""}
         </Text>
+        <FriendsGoing event={event} />
       </View>
     </Pressable>
       {event.mine ? null : <QuickSave eventId={event._id} saved={event.saved} size={28} style={styles.posterSave} />}

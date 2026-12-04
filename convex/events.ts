@@ -171,10 +171,17 @@ export const get = query({
     ]);
     const friendSet = new Set(friendIds);
     const friendsGoing: string[] = [];
+    const friendsGoingPeople: { userId: Id<"users">; name: string; image: string | null }[] = [];
     for (const row of goingRows) {
       if (!friendSet.has(row.userId)) continue;
       const friend = await ctx.db.get(row.userId);
-      if (friend) friendsGoing.push(firstName(friend));
+      if (!friend) continue;
+      friendsGoing.push(firstName(friend));
+      friendsGoingPeople.push({
+        userId: friend._id,
+        name: friend.name ?? friend.sunetId,
+        image: (friend.photoId ? await ctx.storage.getUrl(friend.photoId) : null) ?? friend.image ?? null,
+      });
     }
     return {
       ...card(event, { saved: saved !== null, friendsGoing }),
@@ -186,6 +193,7 @@ export const get = query({
       timezone: event.timezone,
       going: mine !== null,
       goingCount: goingRows.length,
+      friendsGoingPeople,
     };
   },
 });

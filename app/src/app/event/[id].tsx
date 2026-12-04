@@ -16,7 +16,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { themesOf } from "@/convex/lib/calendars";
 import { CATEGORIES, INTERESTS } from "@/convex/lib/categories";
-import { friendsLine, longWhen } from "@/lib/format";
+import { friendsCount, friendsLine, longWhen } from "@/lib/format";
 
 const mapsUrl = (q: string, lat?: number, lng?: number) => {
   const where = lat !== undefined && lng !== undefined ? `${lat},${lng}` : encodeURIComponent(q);
@@ -83,12 +83,45 @@ export default function EventDetail() {
               {!event.isOnline ? <Icon name="chevron-right" size={18} color={colors.subtle} /> : null}
             </Pressable>
           ) : null}
-          {event.friendsGoing.length > 0 || event.goingCount > 0 ? (
+          {event.friendsGoingPeople.length > 0 ? (
+            <View testID="friends-going" style={{ gap: space.sm }}>
+              <View style={styles.fact}>
+                <Icon name="users" size={20} color={colors.green} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.factMain, { color: colors.green }]}>{friendsCount(event.friendsGoingPeople.length)}</Text>
+                  <Text style={styles.factSub}>
+                    {event.goingCount > event.friendsGoingPeople.length ? `${event.goingCount} going on Canopy · ` : ""}
+                    {friendsLine(event.friendsGoing)}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.going}>
+                {event.friendsGoingPeople.map((f) => (
+                  <Pressable
+                    key={f.userId}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${f.name}'s profile`}
+                    onPress={() => router.push(`/person/${f.userId}`)}
+                    style={({ pressed }) => [styles.goingPerson, pressed && { opacity: 0.6 }]}
+                  >
+                    {f.image ? (
+                      <Image source={{ uri: f.image }} style={styles.goingAvatar} />
+                    ) : (
+                      <View style={[styles.goingAvatar, styles.goingInitials]}>
+                        <Text style={styles.goingInitialsText}>{f.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</Text>
+                      </View>
+                    )}
+                    <Text style={styles.goingName} numberOfLines={1}>
+                      {f.name.split(/\s+/)[0]}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          ) : event.goingCount > 0 ? (
             <View style={styles.fact}>
               <Icon name="users" size={20} color={colors.green} />
-              <Text style={[styles.factMain, { flex: 1, color: colors.green }]}>
-                {event.friendsGoing.length ? friendsLine(event.friendsGoing) : `${event.goingCount} going on Canopy`}
-              </Text>
+              <Text style={[styles.factMain, { flex: 1, color: colors.green }]}>{event.goingCount} going on Canopy</Text>
             </View>
           ) : null}
         </View>
@@ -141,6 +174,12 @@ const styles = StyleSheet.create({
   fact: { flexDirection: "row", alignItems: "center", gap: space.md },
   factMain: { ...type.bodyStrong, color: colors.ink },
   factSub: { ...type.meta, color: colors.muted },
+  going: { flexDirection: "row", flexWrap: "wrap", gap: space.md, paddingLeft: 32 },
+  goingPerson: { alignItems: "center", gap: 4, width: 56 },
+  goingAvatar: { width: 44, height: 44, borderRadius: 22 },
+  goingInitials: { backgroundColor: colors.greenSoft, alignItems: "center", justifyContent: "center" },
+  goingInitialsText: { ...type.label, color: colors.green },
+  goingName: { ...type.tag, color: colors.ink },
   description: { ...type.body, color: colors.ink },
   tags: { ...type.meta, color: colors.muted },
 });

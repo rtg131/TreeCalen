@@ -7,6 +7,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { tint } from "@/lib/calendar-prefs";
 import { useToggleSave } from "@/lib/saves";
 import { clock, isAllDayish } from "@/lib/dates";
+import { friendsCount, friendsLine } from "@/lib/format";
 
 import type { CalEvent } from "./types";
 
@@ -100,6 +101,20 @@ export function TimeBlock({ event, height, showImage = true, withSave = false, o
   );
 }
 
+/** "2 friends going" in green, for campus events your friends marked going. */
+export function FriendsGoing({ event }: { event: CalEvent }) {
+  const n = event.mine ? 0 : event.friendsGoing.length;
+  if (!n) return null;
+  return (
+    <View style={styles.friends} accessibilityLabel={friendsLine(event.mine ? [] : event.friendsGoing)}>
+      <Icon name="users" size={12} color={colors.green} />
+      <Text style={styles.friendsText} numberOfLines={1}>
+        {friendsCount(n)}
+      </Text>
+    </View>
+  );
+}
+
 /** A full-width row for phone day lists and the month view's selected day. */
 export function AgendaRow({ event, onPress }: { event: CalEvent; onPress: () => void }) {
   return (
@@ -117,6 +132,7 @@ export function AgendaRow({ event, onPress }: { event: CalEvent; onPress: () => 
             </Text>
             <TagDots colors={event.extra} />
           </View>
+          <FriendsGoing event={event} />
         </View>
         {event.imageUrl ? <Image source={{ uri: event.imageUrl }} style={styles.agendaThumb} contentFit="cover" /> : null}
       </Pressable>
@@ -126,6 +142,8 @@ export function AgendaRow({ event, onPress }: { event: CalEvent; onPress: () => 
 }
 
 const styles = StyleSheet.create({
+  friends: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
+  friendsText: { ...type.tag, color: colors.green, fontWeight: "600" },
   dots: { flexDirection: "row", gap: 2, alignItems: "center" },
   chip: { flexDirection: "row", alignItems: "center", gap: 4, height: 20, paddingHorizontal: 4, borderRadius: 4 },
   chipDot: { width: 7, height: 7, borderRadius: 4 },

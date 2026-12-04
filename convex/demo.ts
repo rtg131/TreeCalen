@@ -2,6 +2,7 @@
  * Demo social data for DEMO_SIGN_IN deployments: past demo events, made-up friends who rated them,
  * and takes from made-up classmates, so ratings, takes and friend profiles have something to show.
  *
+ * The made-up friends are also marked going to upcoming demo events ("3 friends going").
  * Every demo account is friended with the made-up friends and marked going to two past events
  * (so "How were these?" shows). Made-up people have @canopy-demo.invalid emails and are never
  * created on deployments without DEMO_SIGN_IN=1 unless `demo:seedSocial` is run by hand.
@@ -16,6 +17,7 @@ import { upsertEvent } from "./lib/store";
 import { toZonedIso } from "./lib/time";
 import { localMidnight } from "./lib/when";
 import { normalizeAll } from "./normalize";
+import { demoEvents } from "./seed";
 
 const HOUR = 3_600_000;
 export const DEMO_PEOPLE_DOMAIN = "canopy-demo.invalid";
@@ -76,6 +78,19 @@ const CROWD: [number, string[][]][] = [
   [5, [["fun"], ["fun"], ["fun"], ["fun"]]],
   [6, [["fun"], ["fun", "informative"], ["informative"]]],
   [7, [["career", "informative"], ["informative"], ["career"], ["career"]]],
+];
+
+/** Upcoming demo events (seed.ts DEMO, by index: today to 5 days out) and the made-up friends going to each. */
+const UPCOMING_GOING: [number, string[]][] = [
+  [0, ["mayac", "samkim"]],
+  [1, ["priyap", "jortiz", "mayac"]],
+  [2, ["samkim"]],
+  [3, ["jortiz", "mayac"]],
+  [5, ["jortiz", "priyap"]],
+  [7, ["priyap"]],
+  [8, ["priyap", "mayac", "samkim", "jortiz"]],
+  [9, ["samkim"]],
+  [11, ["priyap", "mayac"]],
 ];
 
 /** The demo account is marked going to these (most recent first), so they wait under "How were these?". */
@@ -140,6 +155,18 @@ export async function ensureDemoSocial(ctx: MutationCtx, now: number) {
     const event = await ctx.db.get(eventIds[index]);
     await upsertRating(ctx, userId, eventIds[index], score, note, (event?.endTime ?? now) + 2 * HOUR);
     await upsertTakes(ctx, userId, eventIds[index], takes);
+  }
+  // Upcoming demo events, kept current, with friends going.
+  const upcoming = await normalizeAll(demoEvents(now));
+  for (const [index, sunetIds] of UPCOMING_GOING) {
+    const event = upcoming[index];
+    if (!event) continue;
+    const { id: eventId } = await upsertEvent(ctx, event);
+    for (const sunetId of sunetIds) {
+      const userId = friendIds.get(sunetId)!;
+      const going = await ctx.db.query("going").withIndex("by_user_event", (q) => q.eq("userId", userId).eq("eventId", eventId)).unique();
+      if (!going) await ctx.db.insert("going", { userId, eventId, createdAt: now });
+    }
   }
   const classmateIds = await Promise.all(CLASSMATES.map((id) => demoPerson(ctx, id)));
   for (const [index, takesList] of CROWD) {
