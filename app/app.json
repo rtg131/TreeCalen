@@ -8,7 +8,6 @@
     "scheme": "treecalendar",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon",
       "bundleIdentifier": "edu.treecalendar.app"
     },
     "android": {
@@ -36,6 +35,12 @@
         }
       ],
       "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Canopy uses a photo you pick as your profile picture."
+        }
+      ],
       "expo-web-browser",
       [
         "expo-calendar",

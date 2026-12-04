@@ -125,6 +125,18 @@ export default defineSchema({
      */
     calendarEmail: v.optional(v.string()),
     emailVerificationTime: v.optional(v.number()),
+    /** Profile the student fills in on the Me tab (rules in lib/profile.ts). */
+    pronouns: v.optional(v.string()),
+    degree: v.optional(v.string()),
+    major: v.optional(v.string()),
+    minor: v.optional(v.string()),
+    classYear: v.optional(v.number()),
+    residence: v.optional(v.string()),
+    bio: v.optional(v.string()),
+    /** Uploaded profile photo; shown instead of the Google picture in `image`. */
+    photoId: v.optional(v.id("_storage")),
+    /** A demo account from the Anonymous provider (DEMO_SIGN_IN=1 deployments only); its SUNet ID is editable. */
+    isDemo: v.optional(v.boolean()),
   })
     .index("email", ["email"])
     .index("by_sunet", ["sunetId"]),

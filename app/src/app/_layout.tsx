@@ -10,6 +10,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/theme";
 import { convex, convexUrl } from "@/lib/convex";
+import { DemoSignIn } from "@/lib/auth-shell";
 import { clearAuthOnFreshInstall } from "@/lib/first-launch";
 
 WebBrowser.maybeCompleteAuthSession();
@@ -50,6 +51,7 @@ export default function RootLayout() {
   if (!storageReady) return null;
   return (
     <ConvexAuthProvider client={convex} storage={Platform.OS === "web" ? undefined : secureStorage}>
+      <DemoSignIn />
       <SafeAreaProvider>
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>

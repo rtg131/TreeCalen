@@ -3,14 +3,17 @@ import { useMutation, useQuery } from "convex/react";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { AccountForm } from "@/components/add-to-calendar";
 import { Button } from "@/components/button";
 import { InterestPicker } from "@/components/interest-picker";
+import { ProfileForm } from "@/components/profile-form";
 import { SectionHeader, Screen } from "@/components/ui";
 import { colors, layout, space, type } from "@/constants/theme";
 import { api } from "@/convex/_generated/api";
+import { profileLine } from "@/convex/lib/profile";
+import { useProfilePhoto } from "@/lib/profile-photo";
 
 export default function Profile() {
   const me = useQuery(api.users.me);
@@ -19,6 +22,7 @@ export default function Profile() {
   const setCalendarEmail = useMutation(api.users.setCalendarEmail);
   const [editingCal, setEditingCal] = useState(false);
   const { signOut } = useAuthActions();
+  const photo = useProfilePhoto();
   const [draft, setDraft] = useState<string[] | null>(null);
   const interests = draft ?? me?.interests ?? [];
 
@@ -52,15 +56,26 @@ export default function Profile() {
     <Screen>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.who}>
-          <View style={styles.avatar}>
+          <Pressable testID="profile-photo" accessibilityRole="button" accessibilityLabel="Change profile photo" onPress={photo.pick} style={styles.avatar}>
             <Text style={styles.initials}>{(me.name ?? me.sunetId).split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</Text>
             {me.image ? <Image source={{ uri: me.image }} style={StyleSheet.absoluteFill} /> : null}
-          </View>
-          <View>
+            {photo.busy ? <ActivityIndicator style={StyleSheet.absoluteFill} color={colors.white} /> : null}
+          </Pressable>
+          <View style={styles.whoText}>
             <Text style={styles.name}>{me.name ?? me.sunetId}</Text>
-            <Text style={styles.email}>{me.email}</Text>
+            {profileLine(me) ? <Text style={styles.line}>{profileLine(me)}</Text> : null}
+            <Text style={styles.email}>{me.isDemo ? `${me.sunetId} · demo account` : me.email}</Text>
           </View>
         </View>
+        <View style={styles.photoRow}>
+          <Button label={me.hasPhoto ? "Change photo" : "Add photo"} variant="ghost" onPress={photo.pick} loading={photo.busy} />
+          {me.hasPhoto ? <Button label="Remove photo" variant="ghost" onPress={photo.remove} /> : null}
+        </View>
+        {photo.error ? <Text style={styles.error}>{photo.error}</Text> : null}
+        {me.bio ? <Text style={styles.bio}>{me.bio}</Text> : null}
+
+        <SectionHeader title="About you" />
+        <ProfileForm values={me} />
 
         <SectionHeader title="Interests" />
         <InterestPicker selected={interests} onChange={change} />
@@ -100,9 +115,14 @@ export default function Profile() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: layout.screenPadding, paddingTop: space.lg, paddingBottom: 40, gap: space.sm },
   who: { flexDirection: "row", alignItems: "center", gap: space.md },
-  avatar: { width: 52, height: 52, borderRadius: 26, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: colors.brandSoft },
+  avatar: { width: 72, height: 72, borderRadius: 36, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: colors.brandSoft },
   initials: { ...type.bodyStrong, color: colors.brand },
+  whoText: { flex: 1, gap: 2 },
   name: { ...type.detailTitle, color: colors.ink },
+  line: { ...type.body, color: colors.ink },
+  bio: { ...type.body, color: colors.muted },
+  photoRow: { flexDirection: "row", gap: space.xs },
+  error: { ...type.meta, color: colors.danger },
   email: { ...type.meta, color: colors.muted },
   note: { ...type.meta, color: colors.muted },
   calRow: { flexDirection: "row", alignItems: "center", gap: space.xs },

@@ -1,4 +1,5 @@
 import Google from "@auth/core/providers/google";
+import { Anonymous } from "@convex-dev/auth/providers/Anonymous";
 import { convexAuth } from "@convex-dev/auth/server";
 import type { MutationCtx } from "./_generated/server";
 import { NotStanfordError, stanfordEmail, stanfordProfile, sunetIdOf, type GoogleProfile } from "./lib/stanford";
@@ -14,6 +15,9 @@ import { NotStanfordError, stanfordEmail, stanfordProfile, sunetIdOf, type Googl
  *
  * Env (set with `npx convex env set`): AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET, SITE_URL, JWT keys from
  * `npx @convex-dev/auth`. APP_REDIRECT_SCHEMES lists extra redirect prefixes for native builds.
+ *
+ * Demo deployments only: DEMO_SIGN_IN=1 turns on the Anonymous provider, which the app's auth shell
+ * (EXPO_PUBLIC_AUTH_SHELL) uses to give each demo device its own account. Unset, it refuses.
  */
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   providers: [
@@ -21,13 +25,25 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       authorization: { params: { hd: "stanford.edu", prompt: "select_account", scope: "openid email profile" } },
       profile: (profile: GoogleProfile) => stanfordProfile(profile),
     }),
+    Anonymous({
+      profile: () => {
+        if (!demoSignIn()) throw new Error("Demo sign-in is off on this deployment");
+        return { isAnonymous: true };
+      },
+    }),
   ],
   callbacks: {
     async redirect({ redirectTo }) {
       return allowedRedirect(redirectTo, process.env.SITE_URL, process.env.APP_REDIRECT_SCHEMES);
     },
-    async createOrUpdateUser(genericCtx, { existingUserId, profile }) {
+    async createOrUpdateUser(genericCtx, { existingUserId, profile, provider }) {
       const ctx = genericCtx as unknown as MutationCtx;
+      if (provider.id === "anonymous") {
+        if (!demoSignIn()) throw new Error("Demo sign-in is off on this deployment");
+        if (existingUserId) return existingUserId;
+        const id = `demo${crypto.randomUUID().replace(/-/g, "").slice(0, 4)}`;
+        return ctx.db.insert("users", { email: `${id}@demo.invalid`, sunetId: id, interests: [], isDemo: true });
+      }
       const email = stanfordEmail(profile.email);
       if (!email) throw new NotStanfordError("email is not @stanford.edu");
       const name = typeof profile.name === "string" ? profile.name : undefined;
@@ -48,6 +64,8 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
     },
   },
 });
+
+const demoSignIn = () => process.env.DEMO_SIGN_IN === "1";
 
 /** The app's own scheme (e.g. treecalendar://) plus the web origin are the only redirect targets. */
 export function allowedRedirect(redirectTo: string, siteUrl = "", extraSchemes = ""): string {
